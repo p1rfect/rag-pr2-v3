@@ -1,0 +1,20 @@
+name: rag-pr2-v3
+services:
+  db:
+    image: pgvector/pgvector:0.8.1-pg17
+    environment:
+      POSTGRES_USER: student
+      POSTGRES_DB: regulations
+      POSTGRES_PASSWORD: local-demo-only
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./sql/01-schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./sql/02-data.sql:/docker-entrypoint-initdb.d/02-data.sql:ro
+      - ./demo:/demo:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "student", "-d", "regulations"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+volumes:
+  pgdata:
