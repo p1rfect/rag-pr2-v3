@@ -1,0 +1,30 @@
+name: Проверка Docker Compose
+on:
+  push:
+    paths:
+      - 'docker-compose.yml'
+      - 'sql/**'
+      - 'demo/check.sql'
+      - '.github/workflows/check-compose.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Запуск PostgreSQL и проверка поиска
+        run: |
+          docker compose up -d --wait
+          docker ps --filter label=com.docker.compose.project=rag-pr2-v3 --format 'table {{.Names}}\t{{.Image}}\t{{.Status}}'
+          docker compose exec -T db psql -X -v ON_ERROR_STOP=1 -U student -d regulations -f /demo/check.sql
+      - name: Журнал при ошибке
+        if: failure()
+        run: docker compose logs db
+      - name: Остановка стенда
+        if: always()
+        run: docker compose down
